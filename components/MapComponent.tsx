@@ -1,10 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+<<<<<<< HEAD
 import { database } from '../services/firebaseConfig';
 import { saveLocationHistory } from '../services/api';
 import { ref, onValue, off } from 'firebase/database';
 import { Location } from '../types';
+=======
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { getLatestBusLocation } from '../services/api';
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
 
 interface MapComponentProps {
   busId?: string;
@@ -13,7 +17,13 @@ interface MapComponentProps {
   onRouteUpdate?: (data: { distance: number | null; duration: number | null }) => void;
 }
 
+<<<<<<< HEAD
 // ICONS & PULSE ANIMATION
+=======
+const DEFAULT_ZOOM = 15;
+const OSRM_REQUEST_DEBOUNCE_MS = 2000;
+
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
 const studentIcon = L.divIcon({
   className: '',
   html: `
@@ -47,30 +57,31 @@ const studentIcon = L.divIcon({
   iconAnchor: [22, 22]
 });
 
-const busIcon = (busNumber: string) => L.divIcon({
-  className: '',
-  html: `
-    <div style="
-      width:48px; height:48px;
-      background:#4F46E5;
-      border-radius:14px;
-      border:3px solid white;
-      box-shadow:0 4px 14px rgba(79,70,229,0.5);
-      display:flex;
-      flex-direction: column;
-      align-items:center;
-      justify-content:center;
-      font-size:20px;
-      color: white;
-      font-weight: 900;
-    ">
-      <span style="font-size: 22px; line-height: 1;">🚌</span>
-      <span style="font-size: 10px; margin-top: -2px;">${busNumber}</span>
-    </div>
-  `,
-  iconSize: [48, 48],
-  iconAnchor: [24, 24]
-});
+const busIcon = (busNumber: string) =>
+  L.divIcon({
+    className: '',
+    html: `
+      <div style="
+        width:48px; height:48px;
+        background:#4F46E5;
+        border-radius:14px;
+        border:3px solid white;
+        box-shadow:0 4px 14px rgba(79,70,229,0.5);
+        display:flex;
+        flex-direction: column;
+        align-items:center;
+        justify-content:center;
+        font-size:20px;
+        color: white;
+        font-weight: 900;
+      ">
+        <span style="font-size: 22px; line-height: 1;">🚌</span>
+        <span style="font-size: 10px; margin-top: -2px;">${busNumber}</span>
+      </div>
+    `,
+    iconSize: [48, 48],
+    iconAnchor: [24, 24]
+  });
 
 const MapComponent: React.FC<MapComponentProps> = ({
   busId,
@@ -79,21 +90,27 @@ const MapComponent: React.FC<MapComponentProps> = ({
   onRouteUpdate
 }) => {
   const mapRef = useRef<L.Map | null>(null);
-  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const [map, setMap] = useState<L.Map | null>(null);
 
   const busMarkerRef = useRef<L.Marker | null>(null);
   const studentMarkerRef = useRef<L.Marker | null>(null);
   const routePolylineRef = useRef<L.Polyline | null>(null);
+
   const studentLatRef = useRef<number | null>(null);
   const studentLngRef = useRef<number | null>(null);
+<<<<<<< HEAD
   const busLatRef = useRef<number | null>(null);
   const busLngRef = useRef<number | null>(null);
   
   const mapInitialized = useRef(false);
+=======
+  const mapInitializedRef = useRef(false);
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
   const osrmTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastUpdateRef = useRef<number>(0);
 
+<<<<<<< HEAD
   // MAP INITIALIZATION
   useEffect(() => {
     const initTimer = setTimeout(() => {
@@ -220,9 +237,56 @@ const MapComponent: React.FC<MapComponentProps> = ({
     // Throttle OSRM calls to every 5 seconds to prevent rate limits
     if (now - lastUpdateRef.current < 5000) return;
     lastUpdateRef.current = now;
+=======
+  const safeLog = useCallback((...args: any[]) => {
+    if (process.env.NODE_ENV === 'development') console.debug('[Map]', ...args);
+  }, []);
 
-    if (osrmTimerRef.current) clearTimeout(osrmTimerRef.current);
+  const initMap = useCallback(() => {
+    if (mapRef.current || !containerRef.current) return;
 
+    safeLog('Initializing map');
+
+    mapRef.current = L.map(containerRef.current, {
+      zoomControl: false,
+      attributionControl: false,
+      preferCanvas: true,
+      tap: false
+    });
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      maxZoom: 19,
+      keepBuffer: 4
+    }).addTo(mapRef.current);
+
+    setMap(mapRef.current);
+  }, [safeLog]);
+
+  const teardownMap = useCallback(() => {
+    if (!mapRef.current) return;
+    safeLog('Tearing down map');
+    mapRef.current.remove();
+    mapRef.current = null;
+  }, [safeLog]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(initMap, 250);
+    return () => {
+      window.clearTimeout(timer);
+      teardownMap();
+    };
+  }, [initMap, teardownMap]);
+
+  const updateRoute = useCallback(
+    async (busLat: number, busLng: number) => {
+      if (!map || studentLatRef.current == null || studentLngRef.current == null) return;
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
+
+      if (osrmTimerRef.current) {
+        clearTimeout(osrmTimerRef.current);
+      }
+
+<<<<<<< HEAD
     osrmTimerRef.current = setTimeout(async () => {
       try {
         const studentLat = studentLatRef.current!;
@@ -237,6 +301,27 @@ const MapComponent: React.FC<MapComponentProps> = ({
           const route = data.routes[0];
           const coords: [number, number][] = route.geometry.coordinates.map((c: any) => [c[1], c[0]]);
           
+=======
+      osrmTimerRef.current = setTimeout(async () => {
+        try {
+          const studentLat = studentLatRef.current!;
+          const studentLng = studentLngRef.current!;
+          const url = `https://router.project-osrm.org/route/v1/driving/${studentLng},${studentLat};${busLng},${busLat}?overview=full&geometries=geojson`;
+          const response = await fetch(url);
+
+          if (!response.ok) {
+            safeLog('OSRM response error', response.status);
+            return;
+          }
+
+          const data = await response.json();
+          const route = data?.routes?.[0];
+
+          if (!route?.geometry?.coordinates?.length) return;
+
+          const coords: [number, number][] = route.geometry.coordinates.map((coord: any) => [coord[1], coord[0]]);
+
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
           if (routePolylineRef.current) {
             routePolylineRef.current.setLatLngs(coords);
           } else {
@@ -249,6 +334,7 @@ const MapComponent: React.FC<MapComponentProps> = ({
               dashArray: '1, 10' // Subtle dashed path for road following
             }).addTo(map);
           }
+<<<<<<< HEAD
 
           if (onRouteUpdate) {
             onRouteUpdate({ 
@@ -283,15 +369,137 @@ const MapComponent: React.FC<MapComponentProps> = ({
     }, 500);
   };
 
+=======
+
+          onRouteUpdate?.({
+            distance: route.distance / 1000,
+            duration: Math.ceil(route.duration / 60)
+          });
+        } catch (error) {
+          safeLog('OSRM fetch failed', error);
+        }
+      }, OSRM_REQUEST_DEBOUNCE_MS);
+    },
+    [map, onRouteUpdate, safeLog]
+  );
+
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
   useEffect(() => {
-    if (map) {
-      setTimeout(() => map.invalidateSize(), 300);
+    if (!map) return;
+
+    if (!('geolocation' in navigator)) {
+      safeLog('Geolocation not available in this browser');
+      return;
     }
+
+    const setStudentPosition = (lat: number, lng: number) => {
+      studentLatRef.current = lat;
+      studentLngRef.current = lng;
+
+      if (!studentMarkerRef.current) {
+        studentMarkerRef.current = L.marker([lat, lng], { icon: studentIcon, zIndexOffset: 900 }).addTo(map);
+        map.setView([lat, lng], DEFAULT_ZOOM);
+      } else {
+        studentMarkerRef.current.setLatLng([lat, lng]);
+      }
+    };
+
+    const handlePositionError = (error: GeolocationPositionError) => {
+      safeLog('Geolocation error', error.code, error.message);
+      if (error.code === error.PERMISSION_DENIED) {
+        alert('Please allow location access for the best experience.');
+      }
+    };
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setStudentPosition(pos.coords.latitude, pos.coords.longitude),
+      handlePositionError,
+      { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 }
+    );
+
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => setStudentPosition(pos.coords.latitude, pos.coords.longitude),
+      handlePositionError,
+      { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 }
+    );
+
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [map, safeLog]);
+
+  useEffect(() => {
+    if (!map || !busNumber) return;
+
+    let cancelled = false;
+    safeLog('Polling MSSQL latest bus location for', busNumber);
+
+    const applyLocation = (busLat: number, busLng: number) => {
+      if (!busMarkerRef.current) {
+        busMarkerRef.current = L.marker([busLat, busLng], {
+          icon: busIcon(busNumber ?? '??'),
+          zIndexOffset: 1000
+        }).addTo(map);
+      } else {
+        busMarkerRef.current.setLatLng([busLat, busLng]);
+      }
+
+      updateRoute(busLat, busLng);
+
+      if (!mapInitializedRef.current && studentLatRef.current != null && studentLngRef.current != null) {
+        map.fitBounds(
+          [
+            [studentLatRef.current, studentLngRef.current],
+            [busLat, busLng]
+          ],
+          { padding: [80, 80], maxZoom: 16 }
+        );
+        mapInitializedRef.current = true;
+      }
+    };
+
+    const poll = async () => {
+      try {
+        const data = await getLatestBusLocation(busNumber);
+        if (cancelled || !data?.ok) return;
+
+        const busLat = Number(data.Latitude);
+        const busLng = Number(data.Longitude);
+        if (!Number.isFinite(busLat) || !Number.isFinite(busLng)) return;
+
+        applyLocation(busLat, busLng);
+      } catch (e) {
+        safeLog('Latest location poll failed', e);
+      }
+    };
+
+    poll();
+    const timer = window.setInterval(poll, 3000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [busNumber, map, safeLog, updateRoute]);
+
+  useEffect(() => {
+    if (!map) return;
+    const timer = window.setTimeout(() => map.invalidateSize(), 300);
+    return () => window.clearTimeout(timer);
   }, [map, viewMode]);
+
+  useEffect(() => {
+    return () => {
+      if (osrmTimerRef.current) clearTimeout(osrmTimerRef.current);
+    };
+  }, []);
 
   return (
     <div
+<<<<<<< HEAD
       ref={mapContainerRef}
+=======
+      id="map"
+      ref={containerRef}
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
       className="absolute inset-0 bg-slate-100"
       style={{ zIndex: 0 }}
     />

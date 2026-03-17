@@ -4,7 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "concurrently \"npm run client\" \"npm run server\"",
+    "client": "vite",
+    "server": "cd server && node index.js",
     "build": "vite build",
     "preview": "vite preview"
   },
@@ -29,10 +31,12 @@
     "minimatch": ">=10.2.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.2.0",
+    "@capacitor/cli": "^2.5.0",
     "@capacitor/core": "^8.2.0",
+    "@react-native-community/cli": "^20.1.2",
     "@types/node": "^22.14.0",
     "@vitejs/plugin-react": "^5.0.0",
+    "concurrently": "^9.2.1",
     "typescript": "~5.8.2",
     "vite": "^6.4.1"
   }

@@ -1,7 +1,8 @@
+import { get, goOffline, goOnline, off, onDisconnect, onValue, push, ref, set, update } from 'firebase/database';
+import { AttendanceRecord, Bus, Location } from '../types';
 import { database } from './firebaseConfig';
-import { ref, get, set, push, update, onValue, off, onDisconnect, goOnline, goOffline } from 'firebase/database';
-import { Bus, Location, AttendanceRecord, DriverProfile } from '../types';
 
+<<<<<<< HEAD
 const BUS_IDS = ['2', '3', '4', '6', '7', '8', '9', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '34', '50'];
 
 const DEFAULT_BUSES: Bus[] = BUS_IDS.map(id => ({
@@ -10,6 +11,44 @@ const DEFAULT_BUSES: Bus[] = BUS_IDS.map(id => ({
     registrationNumber: '',
     driverName: `Driver ${id}`,
     route: `Campus Route ${id}`,
+=======
+const MASTER_PASSWORD = 'admin123'; // Personal password for all buses
+
+// Helper to extract registration number from route
+const getRegistrationFromRoute = (route: string): string => {
+  return route.split(' - ')[0].trim();
+};
+
+const BUS_DATA = [
+  { id: '2', busNumber: '2', route: 'TN63AJ8602 - Neivasal' },
+  { id: '3', busNumber: '3', route: 'TN63AK1260 - SS.Kottai' },
+  { id: '4', busNumber: '4', route: 'TN63AK1264 - Illupakudi' },
+  { id: '6', busNumber: '6', route: 'TN63AJ8845 - Senjai' },
+  { id: '7', busNumber: '7', route: 'TN63AL8220 - Thirupathur Pudhu Theru' },
+  { id: '8', busNumber: '8', route: 'TN63AJ8903 - Singampunari' },
+  { id: '9', busNumber: '9', route: 'TN63AL8156 - Spare' },
+  { id: '11', busNumber: '11', route: 'TN63AL9236 - Spare' },
+  { id: '12', busNumber: '12', route: 'TN63AJ8611 - Spare' },
+  { id: '13', busNumber: '13', route: 'TN63AJ8570 - Spare' },
+  { id: '14', busNumber: '14', route: 'TN63BA0058 - Velangudi' },
+  { id: '15', busNumber: '15', route: 'TN63BA0204 - Karaikudi' },
+  { id: '16', busNumber: '16', route: 'TN63BA3179 - Eriyur' },
+  { id: '17', busNumber: '17', route: 'TN63BC3589 - Akilmanai,Thirupathur' },
+  { id: '18', busNumber: '18', route: 'TN63BC3805 - Sembanur' },
+  { id: '19', busNumber: '19', route: 'TN63BD8042 - Kotaiyur' },
+  { id: '20', busNumber: '20', route: 'TN63BE0936 - Keelasevalpatti' },
+  { id: '34', busNumber: '34', route: 'TN55AC5864 - Kallutimedu' },
+  { id: '50', busNumber: '50', route: 'TN55BC5526 - Elanthaimangalam' }
+];
+
+const BUS_IDS = BUS_DATA.map(b => b.id);
+
+const DEFAULT_BUSES: Bus[] = BUS_DATA.map(bus => ({
+    id: bus.id,
+    busNumber: bus.busNumber,
+    driverName: `Driver ${bus.busNumber}`,
+    route: bus.route,
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
     status: 'offline',
     updatedAt: Date.now()
 }));
@@ -17,6 +56,12 @@ const DEFAULT_BUSES: Bus[] = BUS_IDS.map(id => ({
 export const firebaseDatabase = {
     validateDriverLogin: async (busId: string, password: string): Promise<{ ok: boolean, reason?: 'NOT_FOUND' | 'WRONG_PASSWORD' | 'NETWORK', isDefault?: boolean }> => {
         const inputPass = String(password).trim();
+
+        // Check master password first (admin can use this)
+        if (inputPass === MASTER_PASSWORD) {
+            console.log("✅ Master password accepted");
+            return { ok: true, isDefault: false };
+        }
 
         try {
             const busRef = ref(database, `buses/${busId}`);
@@ -30,14 +75,18 @@ export const firebaseDatabase = {
             }
 
             const busData = snapshot.val();
-            // Try to gently grab the password (support old accessKey or new password field)
-            const dbPass = String(busData.password || busData.accessKey || '').trim();
-            const isDefault = busData.isDefaultPassword === true || dbPass === '123456';
+            
+            // Get the bus registration number from the route
+            const registration = getRegistrationFromRoute(busData.route || '');
+            const dbPass = String(busData.password || registration || '').trim();
+            const isDefault = busData.isDefaultPassword === true || dbPass === registration;
 
             console.log("Entered:", inputPass);
-            console.log("Stored:", busData.password || busData.accessKey ? "Exists" : "Empty");
+            console.log("Bus Registration:", registration);
+            console.log("Stored:", busData.password ? "Custom" : "Using registration");
 
-            if (dbPass === inputPass && inputPass !== '') {
+            // Accept either stored password or registration number
+            if ((dbPass === inputPass || registration === inputPass) && inputPass !== '') {
                 return { ok: true, isDefault };
             } else {
                 console.log("❌ Password mismatch");
@@ -78,11 +127,12 @@ export const firebaseDatabase = {
     },
 
     /**
-     * Get all buses from Firebase
+     * Get all buses from Firebase and sync with latest BUS_DATA
      */
     getBuses: async (): Promise<Bus[]> => {
         try {
             const snapshot = await get(ref(database, 'buses'));
+<<<<<<< HEAD
             if (snapshot.exists()) {
                 const data = snapshot.val();
                 const busList: Bus[] = Object.entries(data).map(([key, val]: [string, any]) => {
@@ -102,6 +152,50 @@ export const firebaseDatabase = {
             }
             await firebaseDatabase.seedDefaultData();
             return DEFAULT_BUSES;
+=======
+            
+            // Always sync all buses with latest BUS_DATA
+            const busData: Record<string, any> = {};
+            const now = Date.now();
+            BUS_DATA.forEach(bus => {
+                const key = `bus_${bus.id}`;
+                const existingData = snapshot.exists() ? snapshot.val()[key] : {};
+                const registration = getRegistrationFromRoute(bus.route);
+
+                // Prevent stale "online" state from showing as live in student view
+                const isStillOnline = existingData?.status === 'online' &&
+                    existingData?.updatedAt &&
+                    now - existingData.updatedAt < 30000; // 30s freshness
+
+                busData[key] = {
+                    id: key,
+                    busNumber: bus.busNumber,
+                    driverName: existingData?.driverName || `Driver ${bus.busNumber}`,
+                    route: bus.route, // Always use the latest route from BUS_DATA
+                    status: isStillOnline ? 'online' : 'offline',
+                    location: existingData?.location || null,
+                    password: existingData?.password || registration, // Use registration as default password
+                    isDefaultPassword: existingData?.isDefaultPassword !== false,
+                    updatedAt: isStillOnline ? existingData?.updatedAt || now : 0
+                };
+            });
+            
+            // Update Firebase with latest routes and passwords
+            await set(ref(database, 'buses'), busData);
+            console.log('✅ Buses synced with latest routes and passwords');
+            
+            const busList: Bus[] = Object.entries(busData).map(([key, val]: [string, any]) => ({
+                id: key,
+                busNumber: val.busNumber,
+                driverName: val.driverName,
+                route: val.route,
+                status: val.status,
+                location: val.location,
+                updatedAt: val.updatedAt
+            }));
+            
+            return busList;
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
         } catch (error) {
             console.error('Failed to fetch buses from Firebase:', error);
             return DEFAULT_BUSES;
@@ -198,24 +292,29 @@ export const firebaseDatabase = {
     },
 
     /**
-     * Seed driver accounts and buses for the entire fleet
+     * Force reseed all buses with latest routes from BUS_DATA
      */
     seedDefaultData: async (): Promise<void> => {
         try {
             const busData: Record<string, any> = {};
 
-            DEFAULT_BUSES.forEach(bus => {
-                const key = `bus_${bus.busNumber}`;
+            BUS_DATA.forEach(bus => {
+                const key = `bus_${bus.id}`;
+                const registration = getRegistrationFromRoute(bus.route);
                 busData[key] = {
-                    ...bus,
                     id: key,
-                    name: `Bus ${bus.busNumber}`,
-                    password: 'Campus@123'
+                    busNumber: bus.busNumber,
+                    driverName: `Driver ${bus.busNumber}`,
+                    route: bus.route,
+                    status: 'offline',
+                    password: registration, // Password is the registration number
+                    isDefaultPassword: true,
+                    updatedAt: Date.now()
                 };
             });
 
             await set(ref(database, 'buses'), busData);
-            console.log('✅ Bus Accounts and Driver Profiles seeded');
+            console.log('✅ All buses reseeded with registration-based passwords');
         } catch (error) {
             console.error('Failed to seed default data:', error);
         }

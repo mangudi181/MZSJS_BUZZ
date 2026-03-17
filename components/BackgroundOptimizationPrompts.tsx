@@ -54,7 +54,13 @@ export async function requestBatteryOptimization() {
           line-height:1.6;
           font-weight:500;
         ">
+<<<<<<< HEAD
           To share location while screen is off, allow CampusWay to run without battery restrictions.
+=======
+          To share location even when screen 
+          is off, allow MZSJS BUZZ to run 
+          without battery restrictions.
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
         </p>
         <button id="allowBattery" style="
           width:100%;
@@ -122,42 +128,82 @@ export function showBrandSpecificInstructions() {
     brandName = 'Xiaomi / Redmi (MIUI)';
     brandIcon = '🟠';
     steps = [
+<<<<<<< HEAD
       '1. Settings → Apps → CampusWay → Battery Saver → No restrictions',
       '2. Settings → Battery & Performance → Choose apps → CampusWay → No restrictions',
       '3. Settings → Apps → Permissions → AutoStart → Enable CampusWay'
+=======
+      '1. Settings → Apps → MZSJS BUZZ',
+      '2. Battery Saver → No restrictions',
+      '3. Settings → Battery & Performance',
+      '4. → Choose apps → MZSJS BUZZ → No restrictions',
+      '5. Security App → Permissions → Autostart → Enable MZSJS BUZZ'
+    ];
+  } else if (userAgent.includes('oneplus') || 
+             userAgent.includes('oxygen')) {
+    brand = 'OnePlus';
+    steps = [
+      '1. Settings → Battery → Battery Optimization',
+      '2. Find MZSJS BUZZ → Don\'t optimize',
+      '3. Settings → Apps → MZSJS BUZZ',
+      '4. Battery → Allow background activity'
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
     ];
   } else if (userAgent.includes('samsung')) {
     brand = 'samsung';
     brandName = 'Samsung (OneUI)';
     brandIcon = '🔵';
     steps = [
+<<<<<<< HEAD
       '1. Settings → Apps → CampusWay → Battery → Unrestricted',
       '2. Settings → Device Care → Battery → Background usage limits → Never sleeping apps → Add CampusWay',
       '3. Settings → Apps → CampusWay → Permissions → Location → Allow all the time'
+=======
+      '1. Settings → Apps → MZSJS BUZZ',
+      '2. Battery → Unrestricted',
+      '3. Settings → Device Care → Battery',
+      '4. Background usage limits → OFF',
+      '5. Never sleeping apps → Add MZSJS BUZZ'
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
     ];
   } else if (userAgent.includes('vivo')) {
     brand = 'vivo';
     brandName = 'Vivo (FuntouchOS)';
     brandIcon = '💠';
     steps = [
+<<<<<<< HEAD
       '1. Settings → Battery → High Background Power Consumption → Add CampusWay',
       '2. i Manager → App Manager → CampusWay → Allow background running',
       '3. Settings → Apps → CampusWay → Permissions → Location → Always'
+=======
+      '1. Settings → Battery → High Background Power',
+      '2. Add MZSJS BUZZ to list',
+      '3. iManager → App Manager → MZSJS BUZZ',
+      '4. Allow Background Running → ON'
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
     ];
   } else if (userAgent.includes('oppo') || userAgent.includes('realme')) {
     brand = 'oppo';
     brandName = 'OPPO / Realme (ColorOS)';
     brandIcon = '🟢';
     steps = [
+<<<<<<< HEAD
       '1. Settings → Battery → Energy Saver → CampusWay → Don\'t optimize',
       '2. Settings → Apps → CampusWay → Battery → Allow background activity',
       '3. Phone Manager → Privacy Permissions → Start-up manager → Enable CampusWay'
+=======
+      '1. Settings → Battery → App Quick Freeze',
+      '2. Remove MZSJS BUZZ from list',
+      '3. Settings → Apps → MZSJS BUZZ',
+      '4. Battery Saver → Don\'t restrict'
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
     ];
   } else if (userAgent.includes('huawei')) {
     brand = 'huawei';
     brandName = 'Huawei / Honor';
     brandIcon = '🔴';
     steps = [
+<<<<<<< HEAD
       '1. Settings → Apps → CampusWay → Battery → App launch → Manage manually → Enable all',
       '2. Settings → Battery → Launch → CampusWay → Manage manually',
       '3. Settings → Apps → Permissions → Location → Always allow'
@@ -169,6 +215,12 @@ export function showBrandSpecificInstructions() {
     steps = [
       '1. Settings → Apps → CampusWay → Battery → Unrestricted',
       '2. Settings → Location → App permissions → CampusWay → Allow all the time'
+=======
+      '1. Settings → Apps → MZSJS BUZZ',
+      '2. Battery → Remove from optimization',
+      '3. Phone Manager → Protected Apps',
+      '4. Enable MZSJS BUZZ protection'
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
     ];
   }
   

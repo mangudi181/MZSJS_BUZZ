@@ -1,8 +1,12 @@
 const API = import.meta.env.VITE_API_URL || 'https://campusway-server-production.up.railway.app';
 
-export const checkinDriver = async (driverName: string, busNumber: string, location: { lat: number, lng: number, accuracy: number }) => {
+export const checkinDriver = async (
+  driverName: string,
+  busNumber: string,
+  location: { lat: number; lng: number; accuracy?: number; speed?: number | null; heading?: number | null }
+) => {
   try {
-    const response = await fetch(`${API}/api/checkin`, {
+    const response = await fetch(`${API}/api/location`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -17,6 +21,16 @@ export const checkinDriver = async (driverName: string, busNumber: string, locat
     return await response.json();
   } catch (error) {
     console.error('API checkinDriver error:', error);
+    return { ok: false, error };
+  }
+};
+
+export const getLatestBusLocation = async (busNumber: string) => {
+  try {
+    const response = await fetch(`${API}/api/location/latest/${encodeURIComponent(busNumber)}`);
+    return await response.json();
+  } catch (error) {
+    console.error('API getLatestBusLocation error:', error);
     return { ok: false, error };
   }
 };

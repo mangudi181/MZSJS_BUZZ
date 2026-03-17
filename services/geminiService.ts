@@ -63,7 +63,7 @@ export const getChatResponse = async (history: ChatMessage[], busInfo: string) =
       model: "gemini-3-flash-preview",
       contents: lastUserMessage,
       config: {
-        systemInstruction: `You are the CampusWay Support Assistant. You are helping a student tracking their bus. Context: ${busInfo}. Be helpful, concise, and professional. If they ask where the bus is, refer to the live map data.`,
+        systemInstruction: `You are the MZSJS BUZZ Support Assistant. You are helping a student tracking their bus. Context: ${busInfo}. Be helpful, concise, and professional. If they ask where the bus is, refer to the live map data`,
       }
     });
     return response.text || "I'm sorry, I couldn't process that request. How else can I help you today?";

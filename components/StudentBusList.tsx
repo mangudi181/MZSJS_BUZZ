@@ -51,6 +51,12 @@ export const StudentBusCard = React.memo(({
         }
     }
 
+    const driverRouteLabel = 'Bus Stop';
+    const routeParts = String(bus.route || '').split(' - ');
+    const driverRouteText = routeParts.length > 1 ? routeParts.slice(1).join(' - ').trim() : String(bus.route || '').trim();
+    const routeLabel = isDriverView ? driverRouteLabel : 'Bus Route';
+    const routeText = isDriverView ? driverRouteText : String(bus.route || '').trim();
+
     return (
         <button
             onClick={onClick}
@@ -82,11 +88,13 @@ export const StudentBusCard = React.memo(({
             </div>
 
             <div className="mt-6 w-full relative z-10 flex flex-col overflow-hidden">
-                <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest leading-none mb-1.5 whitespace-nowrap overflow-hidden text-ellipsis">Bus Route</p>
-                <h3 className="text-sm font-bold text-slate-900 leading-tight whitespace-nowrap overflow-hidden text-ellipsis w-full">Bus {bus.busNumber} • {bus.registrationNumber}</h3>
-                <p className="text-[11px] font-normal text-slate-500 mt-1 whitespace-nowrap overflow-hidden text-ellipsis w-full">
-                    {bus.route}
-                </p>
+                <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest leading-none mb-1.5 whitespace-nowrap overflow-hidden text-ellipsis">{routeLabel}</p>
+                <h3 className="text-sm font-bold text-slate-900 leading-tight whitespace-nowrap overflow-hidden text-ellipsis w-full">Bus {bus.busNumber}</h3>
+                {!!routeText && (
+                    <p className="text-[11px] font-normal text-slate-500 mt-1 whitespace-nowrap overflow-hidden text-ellipsis w-full">
+                        {routeText}
+                    </p>
+                )}
                 {etaText && (
                     <p className="text-[10px] font-bold text-indigo-600 mt-1 animate-in fade-in">
                         {etaText}

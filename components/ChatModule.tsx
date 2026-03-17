@@ -10,7 +10,7 @@ interface ChatModuleProps {
 
 const ChatModule: React.FC<ChatModuleProps> = ({ bus, onClose }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([
-    { role: 'model', text: `Hi! I'm your CampusWay assistant. Need help with ${bus.busNumber}?` }
+    { role: 'model', text: `Hi! I'm your MZSJS BUZZ assistant. Need help with ${bus.busNumber}?` }
   ]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);

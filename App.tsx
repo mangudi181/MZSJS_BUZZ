@@ -1,4 +1,5 @@
 
+<<<<<<< HEAD
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { UserRole, Bus, Location, AttendanceRecord } from './types';
@@ -8,16 +9,27 @@ import { Geolocation } from '@capacitor/geolocation';
 import { googleMapsService } from './services/googleMapsService';
 import { getSmartETA, getRouteAssistant, getTrafficAnalysis } from './services/geminiService';
 import MapComponent from './components/MapComponent';
+=======
+import { Capacitor } from '@capacitor/core';
+import { Eye, EyeOff } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
 import AttendanceModule from './components/AttendanceModule';
-import ChatModule from './components/ChatModule';
-import StudentTrackingPage from './components/StudentTrackingPage';
-import StudentBusList, { StudentBusCard } from './components/StudentBusList';
-import { DriverProfile } from './types';
-import collegeLogo from './college_logo.png';
-import { isBusActive } from './services/locationUtils';
 import { requestBatteryOptimization, showBrandSpecificInstructions } from './components/BackgroundOptimizationPrompts';
+<<<<<<< HEAD
 import { checkinDriver, startTrip, endTrip } from './services/api';
 import DriverLogin from './components/DriverLogin';
+=======
+import StudentBusList, { StudentBusCard } from './components/StudentBusList';
+import StudentTrackingPage from './components/StudentTrackingPage';
+import collegeLogo from './school_logo.jpg';
+import { checkinDriver, endTrip, startTrip } from './services/api';
+import { firebaseDatabase } from './services/firebaseDatabase';
+import { getRouteAssistant, getSmartETA, getTrafficAnalysis } from './services/geminiService';
+import { googleMapsService } from './services/googleMapsService';
+import { isBusActive } from './services/locationUtils';
+import { AttendanceRecord, Bus, DriverProfile, Location, UserRole } from './types';
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
 
 
 // Register Native Plugins
@@ -30,6 +42,7 @@ const App: React.FC = () => {
   const [selectedBus, setSelectedBus] = useState<Bus | null>(null);
   const [isAttendanceOpen, setIsAttendanceOpen] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [isDriverManagementOpen, setIsDriverManagementOpen] = useState(false);
   const [isTracking, setIsTracking] = useState(false);
   const [currentLocation, setCurrentLocation] = useState<Location | null>(null);
   const [studentLocation, setStudentLocation] = useState<Location | null>(null);
@@ -40,6 +53,7 @@ const App: React.FC = () => {
 
   const prevDriverLocRef = useRef<{ loc: Location; ts: number } | null>(null);
   const lastBroadcastRef = useRef<number>(0);
+  const lastSqlLocationWriteRef = useRef<number>(0);
   const watchIdRef = useRef<number | null>(null);
   const heartbeatRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const wakeLockRef = useRef<any>(null);
@@ -54,11 +68,6 @@ const App: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [currentDriver, setCurrentDriver] = useState<DriverProfile | null>(null);
-  const [showPasswordChange, setShowPasswordChange] = useState(false);
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loginTimestamp, setLoginTimestamp] = useState<number | null>(null);
 
   // Alternative route state
@@ -569,8 +578,11 @@ const App: React.FC = () => {
     checkinDriver(selectedBus.driverName || 'Sivabalan', selectedBus.busNumber || '21', {
       lat: loc.lat,
       lng: loc.lng,
-      accuracy: loc.accuracy || 0
+      accuracy: loc.accuracy || 0,
+      speed: loc.speed ?? null,
+      heading: null
     });
+    lastSqlLocationWriteRef.current = Date.now();
   };
 
   const handleStartBroadcasting = async (targetBus?: Bus) => {
@@ -580,6 +592,7 @@ const App: React.FC = () => {
       return;
     }
 
+<<<<<<< HEAD
     // REQUEST WAKE LOCK (Web)
     if ('screen' in navigator && (navigator as any).wakeLock) {
       try {
@@ -590,6 +603,39 @@ const App: React.FC = () => {
           wakeLockRef.current.addEventListener('release', () => {
             console.log("ℹ️ Wake Lock Released");
             wakeLockRef.current = null;
+=======
+    console.log('🚀 Starting broadcast directly for bus:', bus.busNumber);
+
+    // FIX 17: Immediate UI switch and Firebase status update
+    setIsTracking(true);
+    firebaseDatabase.setDriverOnline(bus.id, true);
+    firebaseDatabase.setupOnDisconnect(bus.id);
+
+    // PWA Background GPS Strategy
+    try {
+      if (navigator.storage && navigator.storage.persist) {
+        await navigator.storage.persist();
+      }
+    } catch (e) {
+      console.log('Storage persist not supported or denied', e);
+    }
+
+    try {
+      if ('wakeLock' in navigator) {
+        wakeLockRef.current = await (navigator as any).wakeLock.request('screen');
+      }
+    } catch (e) {
+      console.log('Wake lock not supported or denied', e);
+    }
+
+    if ('Notification' in window) {
+      Notification.requestPermission().then(permission => {
+        if (permission === 'granted') {
+          new Notification('MZSJS BUZZ GPS Active', {
+            body: 'Your location is being shared. Keep this tab open.',
+            icon: '/icon-192.png',
+            requireInteraction: true 
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
           });
         }
       } catch (err) {
@@ -597,7 +643,49 @@ const App: React.FC = () => {
       }
     }
 
+<<<<<<< HEAD
     console.log('🚀 Starting Persistent Native GPS for bus:', bus.busNumber);
+=======
+    const updateLocation = (pos: GeolocationPosition) => {
+      const loc: Location = {
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+        timestamp: pos.timestamp || Date.now(),
+        accuracy: pos.coords.accuracy || 50,
+        speed: pos.coords.speed ?? 0,
+      };
+
+      console.log('📍 Driver location update:', loc);
+
+      const record: AttendanceRecord = {
+        id: Math.random().toString(36).substr(2, 9),
+        driverId: currentDriver?.uid || 'unknown', 
+        busId: bus.id,
+        timestamp: new Date().toISOString(),
+        location: loc,
+        photoUrl: ''
+      };
+
+      firebaseDatabase.saveAttendance(record);
+
+      setCurrentLocation(loc);
+      prevDriverLocRef.current = { loc, ts: loc.timestamp };
+      firebaseDatabase.updateBusLocation(bus.id, loc);
+
+      // Save to SQL Server too
+      const now = Date.now();
+      if (now - lastSqlLocationWriteRef.current >= 3000) {
+        checkinDriver(bus.driverName || 'Driver', bus.busNumber, {
+          lat: loc.lat,
+          lng: loc.lng,
+          accuracy: loc.accuracy || 0,
+          speed: loc.speed ?? null,
+          heading: null
+        });
+        lastSqlLocationWriteRef.current = now;
+      }
+    };
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
 
     try {
       if (Capacitor.isNativePlatform()) {
@@ -750,7 +838,7 @@ const App: React.FC = () => {
     console.log("🔹 Using busId:", busId);
 
     if (!pass) {
-      setLoginError('Please enter your PIN');
+      setLoginError('Please enter your password');
       return;
     }
 
@@ -777,6 +865,7 @@ const App: React.FC = () => {
 
         setCurrentDriver(dummyDriver);
 
+<<<<<<< HEAD
         if (result.isDefault) {
            console.log("→ Show change password screen");
            setShowPasswordChange(true);
@@ -789,15 +878,21 @@ const App: React.FC = () => {
            setSelectedBus(selectedLoginBus); // Fix bus number display
            setShowDriverLogin(false);
            handleStartBroadcasting(selectedLoginBus);
+=======
+        console.log("→ Start GPS sharing");
+        setLoginTimestamp(Date.now());
+        setRole('DRIVER');
+        setShowDriverLogin(false);
+        handleStartBroadcasting(selectedLoginBus);
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
 
-           // SQL Trip Start
-           startTrip(selectedLoginBus.busNumber, selectedLoginBus.driverName).then(tripResult => {
-             if (tripResult.success) {
-               localStorage.setItem('currentTripId', tripResult.tripId);
-               console.log('✅ Trip started:', tripResult.tripId);
-             }
-           });
-        }
+        // SQL Trip Start
+        startTrip(selectedLoginBus.busNumber, selectedLoginBus.driverName).then(tripResult => {
+          if (tripResult.success) {
+            localStorage.setItem('currentTripId', tripResult.tripId);
+            console.log('✅ Trip started:', tripResult.tripId);
+          }
+        });
 
         setSelectedLoginBus(null);
         setPassword('');
@@ -827,6 +922,7 @@ const App: React.FC = () => {
     }
   };
 
+<<<<<<< HEAD
   const handlePasswordUpdate = async () => {
     // Debug logs as requested
     console.log("=== PASSWORD UPDATE ===");
@@ -888,6 +984,8 @@ const App: React.FC = () => {
       setIsLoading(false);
     }
   };
+=======
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
 
   const getStatusBadge = (bus: Bus) => {
     if (isBusActive(bus)) {
@@ -946,9 +1044,9 @@ const App: React.FC = () => {
                   </div>
                 </div>
                 <h1 className="text-4xl font-black text-slate-900 tracking-tighter mb-1">
-                  Campus<span className="text-indigo-500">Way</span>
+                  MZSJS <span className="text-indigo-500">BUZZ</span>
                 </h1>
-                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-8">Fleet Tracking System</p>
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-8">Bus Tracking System</p>
               </div>
 
               <div className="space-y-4">
@@ -1012,6 +1110,7 @@ const App: React.FC = () => {
                  setShowDriverLogin(false);
                  handleStartBroadcasting(selectedBusObj);
 
+<<<<<<< HEAD
                  // SQL Trip Start
                  startTrip(session.busNo.toString(), 'Driver').then(tripResult => {
                    if (tripResult.success) {
@@ -1024,98 +1123,143 @@ const App: React.FC = () => {
                  setLoginError('');
                }}
              />
-          )}
-
-          {/* Forced Password Change Modal */}
-          {showPasswordChange && (
-            <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] flex items-center justify-center p-6 animate-in fade-in duration-300">
-              <div className="bg-white max-w-sm w-full p-8 rounded-[2.5rem] shadow-2xl space-y-6">
-                <div className="text-center">
-                  <div className="w-16 h-16 bg-amber-50 text-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+=======
+              <div className="w-full">
+                
+                {!selectedLoginBus ? (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto pb-4 px-4">
+                       {buses.slice().sort((a,b) => parseInt(a.busNumber) - parseInt(b.busNumber)).map(bus => (
+                          <div key={bus.id} className="w-full h-full flex">
+                             <StudentBusCard
+                                 bus={bus}
+                                 isSelected={false}
+                                 isDriverView={true}
+                                 onClick={() => {
+                                    setSelectedLoginBus(bus);
+                                    setLoginError('');
+                                    // Smooth scroll down mechanism to reveal password naturally
+                                    setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 100);
+                                 }}
+                             />
+                          </div>
+                       ))}
+                    </div>
                   </div>
-                  <h2 className="text-2xl font-black text-slate-900 tracking-tighter">Security Update</h2>
-                  <p className="text-slate-500 text-sm font-medium">Please set a new password for your account</p>
-                </div>
+                ) : (
+                  <div className="space-y-6 animate-in fade-in slide-in-from-right-4">
+                    <div className="grid grid-cols-2 gap-3 pb-2">
+                         {/* Display Selected Bus Card only */}
+                         <div className="w-full h-full flex col-span-2">
+                             <StudentBusCard
+                                 bus={selectedLoginBus}
+                                 isSelected={true}
+                                 isDriverView={true}
+                                 onClick={() => {}}
+                             />
+                         </div>
+                    </div>
 
-                <div className="space-y-4">
-                  <div className="relative">
-                    <label className="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-3">New Password</label>
-                    <div className="relative">
-                      <input
-                        type={showNewPassword ? 'text' : 'password'}
-                        value={newPassword}
-                        onChange={(e) => {
-                          const val = e.target.value.replace(/[^0-9]/g, '');
-                          if (val.length <= 6) setNewPassword(val);
-                        }}
-                        placeholder="Enter new 6-digit PIN"
-                        maxLength={6}
-                        inputMode="numeric"
-                        className="w-full px-4 py-3 pr-12 border-2 border-slate-100 rounded-xl focus:border-indigo-600 focus:outline-none transition-all text-lg tracking-[0.3em]"
-                      />
+                    <div className="relative pt-2 space-y-4">
+                      <div>
+                        <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest text-center mb-3">Password</p>
+                      </div>
+                      
+                      <div className="relative">
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          value={password}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val.length <= 20) {
+                              setPassword(val);
+                              setLoginError('');
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && password.length >= 4) {
+                                handleDriverLogin();
+                            }
+                          }}
+                          maxLength={20}
+                          placeholder="Password"
+                          className="w-full bg-white border-2 border-slate-200 focus:border-indigo-600 rounded-xl px-4 py-4 text-lg font-black tracking-[0.3em] outline-none transition-all pr-12"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-600 p-2 transition-colors active:scale-90"
+                        >
+                          {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                        </button>
+                      </div>
+
+                    </div>
+                  </div>
+                )}
+
+                {loginError && (
+                  <div className="bg-red-50 border border-red-100 rounded-2xl p-3 animate-in fade-in slide-in-from-top-2">
+                    <p className="text-[10px] font-black text-red-600 flex items-center gap-2 uppercase tracking-wide">
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                      {loginError}
+                    </p>
+                  </div>
+                )}
+
+                {selectedLoginBus && (
+                  <div className="pt-2 space-y-2 px-4">
+                    <button
+                      onClick={handleDriverLogin}
+                      className="w-full py-[14px] bg-indigo-600 text-white rounded-xl font-semibold text-[15px] shadow-sm hover:bg-indigo-700 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+                    >
+                      <span>Login</span>
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        // FIX 6: Clear persistence on cancel
+                        localStorage.removeItem("driverUid");
+                        localStorage.removeItem("driverBusId");
+                        if (selectedLoginBus) {
+                           // go back to bus list
+                           setSelectedLoginBus(null);
+                           setPassword('');
+                           setLoginError('');
+                        } else {
+                           // close login portal entirely
+                           setShowDriverLogin(false);
+                           setLoginError('');
+                        }
+                      }}
+                      className="w-full py-4 text-slate-400 font-black text-[10px] uppercase tracking-widest hover:text-slate-600 transition-colors"
+                    >
+                      {selectedLoginBus ? 'Back to Bus List' : 'Cancel & Return'}
+                    </button>
+                  </div>
+                )}
+                {!selectedLoginBus && (
+                   <div className="pt-2 border-t border-slate-50">
                       <button
-                        onClick={() => setShowNewPassword(!showNewPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-indigo-600 transition-colors"
-                      >
-                        {showNewPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="relative">
-                    <label className="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-3">Confirm New Password</label>
-                    <div className="relative">
-                      <input
-                        type={showConfirmPassword ? 'text' : 'password'}
-                        value={confirmPassword}
-                        onChange={(e) => {
-                          const val = e.target.value.replace(/[^0-9]/g, '');
-                          if (val.length <= 6) setConfirmPassword(val);
+                        onClick={() => {
+                           setShowDriverLogin(false);
+                           setLoginError('');
                         }}
-                        placeholder="Confirm new 6-digit PIN"
-                        maxLength={6}
-                        inputMode="numeric"
-                        className="w-full px-4 py-3 pr-12 border-2 border-slate-100 rounded-xl focus:border-indigo-600 focus:outline-none transition-all text-lg tracking-[0.3em]"
-                      />
-                      <button
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-indigo-600 transition-colors"
+                        className="w-full py-4 text-slate-400 font-black text-[10px] uppercase tracking-widest hover:text-slate-600 transition-colors"
                       >
-                        {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                        Cancel & Return
                       </button>
-                    </div>
-                  </div>
-
-                  {confirmPassword.length > 0 && (
-                    <div className={`flex items-center gap-2 text-xs font-bold ${newPassword === confirmPassword ? 'text-emerald-500' : 'text-red-500'} animate-in slide-in-from-top-1 duration-200`}>
-                      {newPassword === confirmPassword ? (
-                        <><span>✅</span> PINs match!</>
-                      ) : (
-                        <><span>❌</span> PINs do not match</>
-                      )}
-                    </div>
-                  )}
-
-                  {loginError && <p className="text-xs font-bold text-red-500">{loginError}</p>}
-
-                  <button
-                    onClick={() => {
-                      if (newPassword !== confirmPassword) {
-                        setLoginError('Passwords do not match');
-                        return;
-                      }
-                      handlePasswordUpdate();
-                    }}
-                    disabled={newPassword.length < 6 || confirmPassword.length < 6}
-                    className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black text-sm shadow-lg hover:bg-indigo-700 active:scale-95 transition-all uppercase tracking-wider disabled:opacity-50 disabled:active:scale-100"
-                  >
-                    Update & Continue
-                  </button>
-                </div>
+                   </div>
+                )}
               </div>
+
+
             </div>
+>>>>>>> 780793e (Update UI + MSSQL live tracking)
           )}
+
+
         </div>
       </div>
     );
@@ -1141,9 +1285,9 @@ const App: React.FC = () => {
             </div>
             <div className="flex flex-col">
               <span className="font-black text-lg tracking-tighter text-slate-900 leading-none">
-                Campus<span className="text-indigo-500">Way</span>
+                MZSJS <span className="text-indigo-500">BUZZ</span>
               </span>
-              <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mt-1">Fleet Tracker</span>
+              <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mt-1">Bus Tracker</span>
             </div>
           </div>
 
@@ -1214,7 +1358,7 @@ const App: React.FC = () => {
                 {/* NEW SIMPLE GPS ACTIVE SCREEN */}
                 <div className="bg-white w-full rounded-[2rem] p-8 shadow-xl border border-slate-100 flex flex-col items-center text-center animate-in zoom-in-95 duration-300">
                   <div className="h-20 w-20 flex items-center justify-center mb-6">
-                    <img src={collegeLogo} alt="CampusWay" className="w-full h-full object-contain" />
+                    <img src={collegeLogo} alt="MZSJS BUZZ" className="w-full h-full object-contain" />
                   </div>
                   
                   <div className="text-5xl mb-4">🚌</div>
@@ -1302,6 +1446,25 @@ const App: React.FC = () => {
         />
       )}
 
+      {isDriverManagementOpen && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[200] flex items-center justify-center p-4 animate-in fade-in duration-300">
+          <div className="bg-white w-full max-w-4xl rounded-[2.5rem] p-8 shadow-2xl animate-in zoom-in-95 duration-500 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold">Driver Management</h2>
+              <button
+                onClick={() => setIsDriverManagementOpen(false)}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <DriverManagement />
+          </div>
+        </div>
+      )}
+
       {/* Local Toast Notification */}
       {
         toastMessage && (
@@ -1351,7 +1514,7 @@ const App: React.FC = () => {
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center text-2xl">📱</div>
               <div>
-                <h4 className="font-black text-sm tracking-tight">Install CampusWay</h4>
+                <h4 className="font-black text-sm tracking-tight">Install MZSJS BUZZ</h4>
                 <p className="text-[10px] font-bold text-white/70 uppercase tracking-widest mt-0.5">Faster & Smoother Tracking</p>
               </div>
             </div>

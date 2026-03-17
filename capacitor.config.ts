@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.campusway.app',
-  appName: 'CampusWay',
+  appName: 'MZSJS BUZZ',
   webDir: 'dist',
   // FIX: Allow mixed HTTP/HTTPS in Android WebView (needed for OSM tiles + Firebase)
   android: {

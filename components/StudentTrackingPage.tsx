@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { Capacitor } from '@capacitor/core';
+import React, { useEffect, useRef, useState } from 'react';
+import { googleMapsService } from '../services/googleMapsService';
 import { Bus, Location } from '../types';
 import MapComponent from './MapComponent';
-import { Capacitor } from '@capacitor/core';
-import { googleMapsService } from '../services/googleMapsService';
 
 interface StudentTrackingPageProps {
     selectedBus: Bus;

@@ -1,7 +1,7 @@
-const CACHE_NAME = 'campusway-v1';
+const CACHE_NAME = 'mzsjsbuzz-v1';
 const ASSETS = [
   '/vite.svg',
-  '/college_logo.png'
+  '/school_logo.jpg'
 ];
 
 self.addEventListener('install', (event) => {
